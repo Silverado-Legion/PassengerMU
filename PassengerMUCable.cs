@@ -1,34 +1,33 @@
 ﻿using HarmonyLib;
+using UnityEngine;
 using UnityModManagerNet;
 
 namespace PassengerMUCable;
 
     public static class Main
     {
-        public static UnityModManager.ModEntry modEntry = null!;
-        public static Settings settings = new Settings();
+        //public static UnityModManager.ModEntry modEntry = null!; - Really don't need this.
+        public static Settings settings; // - Don't need to initialize here.
 
-        public static bool Load(UnityModManager.ModEntry entry)
-        {
-            modEntry = entry;
-            
+        public static bool Load(UnityModManager.ModEntry modEntry) // - Just use the parameter directly.
+        {            
             try
             {
-                Settings settings = UnityModManager.ModSettings.Load<Settings>(modEntry);
+                //Settings settings = UnityModManager.ModSettings.Load<Settings>(modEntry); Conflict! "settings" is already defined!
+                settings = UnityModManager.ModSettings.Load<Settings>(modEntry);
                 if (settings != null)
                 {
-                    Main.settings = settings;
                     modEntry.Logger.Log("Loaded existing settings");
                 }
                 else
                 {
-                    Main.settings = new Settings();
+                    settings = new Settings();
                     modEntry.Logger.Log("Created new settings (no existing file)");
                 }
             }
             catch (Exception ex)
             {
-                Main.settings = new Settings();
+                settings = new Settings();
                 modEntry.Logger.Log("Failed to load settings, using defaults: " + ex.Message);
             }
             modEntry.OnGUI = settings.Draw;
@@ -36,7 +35,7 @@ namespace PassengerMUCable;
             
 
             modEntry.Logger.Log("PassengerMUCable loading!");
-            var harmony = new Harmony(entry.Info.Id);
+            var harmony = new Harmony(modEntry.Info.Id);
 
 
             harmony.PatchAll();
@@ -50,12 +49,12 @@ namespace PassengerMUCable;
 
 public class Settings : UnityModManager.ModSettings, IDrawable
     {
-        [DrawHeader("All settings apply the first time a save is loaded, a restart is required if you want to change the settings after already loading in to a world")]
+        [Header("All settings apply the first time a save is loaded, a restart is required if you want to change the settings after already loading in to a world")] // - I couldn't find a DrawHeader attribute, the correct attribute is just Header, based on the tutorial for UMM.
         
         [Draw("Enable 282 tender MU")]
         public bool Enable282TenderMU = true;
         
-        [Draw("Main Line BB2")]
+        [Draw("Main Line BE2")]
         public bool EnableBe2MU = false;
         
         [Draw("Use alternate positioning to reduce clipping")]
@@ -67,7 +66,7 @@ public class Settings : UnityModManager.ModSettings, IDrawable
         public override void Save(UnityModManager.ModEntry entry)
         {
             Save(this, entry);
-            OnChange();
+            //OnChange(); - You shouldn't be manually calling this, it seems UMM is calling it automatically.
         }
 
         public void OnChange()
